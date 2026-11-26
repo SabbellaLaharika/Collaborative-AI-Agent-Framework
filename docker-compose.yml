@@ -35,6 +35,8 @@ services:
       - .env
     environment:
       LLM_API_KEY: ${LLM_API_KEY:-sk-your-provider-key}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
       DATABASE_URL: ${DATABASE_URL:-postgresql://user:password@db:5432/agent_db}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/1}
@@ -61,6 +63,8 @@ services:
       - .env
     environment:
       LLM_API_KEY: ${LLM_API_KEY:-sk-your-provider-key}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
       DATABASE_URL: ${DATABASE_URL:-postgresql://user:password@db:5432/agent_db}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/1}

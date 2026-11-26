@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 def run_agent_workflow(task_id: str, prompt: str):
     """
     Executes the initial research and writing stages of the LangGraph multi-agent workflow.
+    Uses native LangGraph checkpointer with interrupt_before=['approval'] to pause execution.
     Updates DB status to RUNNING -> AWAITING_APPROVAL and publishes status via Pub/Sub.
     """
     db = SessionLocal()
@@ -26,6 +27,7 @@ def run_agent_workflow(task_id: str, prompt: str):
         publish_task_status(task_id, "RUNNING")
         log_agent_activity(task_id, "CeleryWorker", f"Dispatched task workflow execution for prompt: '{prompt}'")
 
+        config = {"configurable": {"thread_id": str(task_id)}}
         initial_state: AgentState = {
             "task_id": str(task_id),
             "prompt": prompt,
@@ -34,11 +36,13 @@ def run_agent_workflow(task_id: str, prompt: str):
             "status": "RUNNING"
         }
 
-        output_state = agent_graph.invoke(initial_state)
+        # Invokes compiled graph; pauses natively before 'approval' node via checkpointer
+        output_state = agent_graph.invoke(initial_state, config=config)
 
         db_task = db.query(TaskModel).filter(TaskModel.id == task_uuid).first()
         if db_task:
             db_task.status = "AWAITING_APPROVAL"
+            db_task.result = output_state.get("draft_summary")
             db_task.agent_logs = output_state.get("agent_logs", [])
             db.commit()
 
@@ -68,6 +72,8 @@ def run_agent_workflow(task_id: str, prompt: str):
 def resume_agent_workflow(task_id: str, approved: bool = True, feedback: str = ""):
     """
     Resumes the LangGraph multi-agent workflow from checkpoint upon human approval.
+    Natively resumes using agent_graph.invoke(None, config) with state updates,
+    with distributed state rehydration fallback for cross-process resiliency.
     Updates DB status to RESUMED -> COMPLETED and publishes status via Pub/Sub.
     """
     db = SessionLocal()
@@ -85,21 +91,38 @@ def resume_agent_workflow(task_id: str, approved: bool = True, feedback: str = "
         publish_task_status(task_id, "RESUMED")
         log_agent_activity(task_id, "CeleryWorker", f"Workflow resumed with approved={approved}, feedback='{feedback}'")
 
-        prompt = db_task.prompt
-        existing_logs = db_task.agent_logs or []
-        research_findings = read_from_workspace(task_id) or "LangGraph vs CrewAI research data"
+        config = {"configurable": {"thread_id": str(task_id)}}
+        
+        # Check for active checkpoint snapshot in LangGraph checkpointer
+        checkpoint_snapshot = agent_graph.get_state(config)
+        if checkpoint_snapshot and checkpoint_snapshot.values:
+            # Native LangGraph checkpointer resumption
+            agent_graph.update_state(config, {
+                "approved": approved,
+                "feedback": feedback,
+                "status": "RESUMED"
+            })
+            output_state = agent_graph.invoke(None, config=config)
+        else:
+            # Fallback rehydration for distributed multi-worker container instances
+            prompt = db_task.prompt
+            existing_logs = db_task.agent_logs or []
+            research_findings = read_from_workspace(task_id) or ""
+            draft_summary = db_task.result or ""
 
-        resume_state: AgentState = {
-            "task_id": str(task_id),
-            "prompt": prompt,
-            "research_findings": str(research_findings),
-            "agent_logs": existing_logs,
-            "approved": approved,
-            "feedback": feedback,
-            "status": "RESUMED"
-        }
-
-        output_state = agent_graph.invoke(resume_state)
+            resume_state: AgentState = {
+                "task_id": str(task_id),
+                "prompt": prompt,
+                "research_findings": str(research_findings),
+                "draft_summary": draft_summary,
+                "agent_logs": existing_logs,
+                "approved": approved,
+                "feedback": feedback,
+                "status": "RESUMED"
+            }
+            # Update state with as_node="writing" so invoke directly resumes at the approval node
+            agent_graph.update_state(config, resume_state, as_node="writing")
+            output_state = agent_graph.invoke(None, config=config)
 
         final_status = output_state.get("status", "COMPLETED")
         final_result = output_state.get("final_result", output_state.get("draft_summary", ""))
@@ -108,7 +131,7 @@ def resume_agent_workflow(task_id: str, approved: bool = True, feedback: str = "
         if db_task:
             db_task.status = final_status
             db_task.result = final_result
-            db_task.agent_logs = output_state.get("agent_logs", existing_logs)
+            db_task.agent_logs = output_state.get("agent_logs", db_task.agent_logs or [])
             db.commit()
 
         publish_task_status(task_id, final_status)

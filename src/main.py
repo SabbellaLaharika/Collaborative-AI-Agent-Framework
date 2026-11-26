@@ -1,6 +1,8 @@
 import logging
+from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.db.init_db import init_db
@@ -58,10 +60,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-@app.get("/", status_code=200, tags=["System"], summary="Root Health Check")
-def root_check():
-    """Root endpoint returning system health status."""
-    return {"status": "ok"}
+UI_PATH = Path(__file__).parent / "ui" / "dashboard.html"
+
+@app.get("/", response_class=HTMLResponse, tags=["System"], summary="Interactive Web Dashboard")
+def root_dashboard():
+    """Serves the interactive single-page dashboard UI for human interaction and monitoring."""
+    if UI_PATH.exists():
+        return HTMLResponse(content=UI_PATH.read_text(encoding="utf-8"))
+    return HTMLResponse(content="<h1>Collaborative AI Agent Framework</h1><p>UI template not found. Visit <a href='/docs'>/docs</a>.</p>")
+
+@app.get("/dashboard", response_class=HTMLResponse, include_in_schema=False)
+def get_dashboard():
+    """Alias route for the interactive dashboard UI."""
+    return root_dashboard()
 
 @app.get("/health", status_code=200, tags=["System"], summary="Container Health Check")
 def health_check():

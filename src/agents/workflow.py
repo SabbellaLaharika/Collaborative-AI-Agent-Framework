@@ -3,6 +3,7 @@ import logging
 from typing import TypedDict, List, Dict, Any, Optional
 from datetime import datetime, timezone
 from langgraph.graph import StateGraph, END
+from langgraph.checkpoint.memory import MemorySaver
 
 from src.agents.tools import simulated_search_tool
 from src.agents.workspace import write_to_workspace, read_from_workspace
@@ -10,6 +11,9 @@ from src.agents.logger import log_agent_activity
 from src.config.settings import settings
 
 logger = logging.getLogger(__name__)
+
+# Shared in-memory checkpointer instance for native graph state persistence
+memory_checkpointer = MemorySaver()
 
 def get_llm():
     """
@@ -141,6 +145,7 @@ def approval_node(state: AgentState) -> Dict[str, Any]:
     approved = state.get("approved", False)
     draft = state.get("draft_summary", "")
     feedback = state.get("feedback", "")
+    current_status = state.get("status", "")
 
     if approved:
         log_agent_activity(task_id, "WorkflowOrchestrator", f"Human approval granted. Feedback: '{feedback}'")
@@ -164,13 +169,35 @@ def approval_node(state: AgentState) -> Dict[str, Any]:
             "agent_logs": current_logs
         }
     else:
-        log_agent_activity(task_id, "WorkflowOrchestrator", "Workflow paused at Human Approval Gate: awaiting approval")
-        return {
-            "status": "AWAITING_APPROVAL"
-        }
+        # Check if an explicit rejection decision was submitted
+        if current_status == "RESUMED" or feedback:
+            log_agent_activity(task_id, "WorkflowOrchestrator", f"Task rejected by human operator. Reason: '{feedback}'")
+            rejection_text = f"### ❌ Workflow Rejected by Human Operator\n\n**Rejection Reason:** {feedback or 'No specific reason provided.'}\n\n---\n\n#### Preliminary Draft (Unapproved):\n{draft}"
+            timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            new_log = {
+                "agent": "WorkflowOrchestrator",
+                "action": f"Task rejected by human operator. Reason: '{feedback}'",
+                "timestamp": timestamp
+            }
+            current_logs = list(state.get("agent_logs") or [])
+            current_logs.append(new_log)
 
-def create_agent_graph():
-    """Compiles and returns the LangGraph workflow graph."""
+            return {
+                "final_result": rejection_text,
+                "status": "REJECTED",
+                "agent_logs": current_logs
+            }
+        else:
+            log_agent_activity(task_id, "WorkflowOrchestrator", "Workflow paused at Human Approval Gate: awaiting approval")
+            return {
+                "status": "AWAITING_APPROVAL"
+            }
+
+def create_agent_graph(checkpointer=None, interrupt_before=None):
+    """
+    Compiles and returns the LangGraph workflow graph.
+    Configured with a checkpointer and interrupt_before=['approval'] for native Human-in-the-Loop execution.
+    """
     workflow = StateGraph(AgentState)
 
     workflow.add_node("research", research_node)
@@ -182,6 +209,9 @@ def create_agent_graph():
     workflow.add_edge("writing", "approval")
     workflow.add_edge("approval", END)
 
-    return workflow.compile()
+    cp = checkpointer if checkpointer is not None else memory_checkpointer
+    ib = interrupt_before if interrupt_before is not None else ["approval"]
+
+    return workflow.compile(checkpointer=cp, interrupt_before=ib)
 
 agent_graph = create_agent_graph()

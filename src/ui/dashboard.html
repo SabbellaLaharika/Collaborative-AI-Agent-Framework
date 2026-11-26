@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Collaborative AI Agent Orchestrator | Live Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    code, pre { font-family: 'JetBrains Mono', monospace; }
+    .prose h1, .prose h2, .prose h3 { color: #1e293b; font-weight: 700; margin-top: 1.25rem; margin-bottom: 0.5rem; }
+    .prose h1 { font-size: 1.5rem; }
+    .prose h2 { font-size: 1.25rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.25rem; }
+    .prose h3 { font-size: 1.1rem; }
+    .prose p { margin-bottom: 0.75rem; line-height: 1.6; color: #334155; }
+    .prose ul, .prose ol { margin-left: 1.5rem; margin-bottom: 0.75rem; color: #334155; }
+    .prose li { margin-bottom: 0.25rem; list-style-type: disc; }
+    .prose table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; margin-bottom: 1rem; font-size: 0.875rem; }
+    .prose th, .prose td { border: 1px solid #cbd5e1; padding: 0.5rem 0.75rem; text-align: left; }
+    .prose th { background-color: #f1f5f9; font-weight: 600; }
+    .pulse-glow { animation: pulseGlow 2s infinite; }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.7; transform: scale(1.03); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+  <!-- Top Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-blue-600 to-cyan-500 flex items-center justify-center text-white font-bold shadow-md shadow-indigo-100">
+          🤖
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-slate-900 leading-tight">Collaborative AI Agent Orchestrator</h1>
+          <p class="text-xs text-slate-500">LangGraph • Celery • Redis • PostgreSQL • NVIDIA NIM</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-3">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span class="w-2 h-2 mr-1.5 bg-emerald-500 rounded-full animate-ping"></span>
+          NVIDIA NIM Connected
+        </span>
+        <a href="/docs" target="_blank" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg border border-indigo-200 transition">
+          📄 OpenAPI / Swagger Docs
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8">
+    <!-- Left Column: Controls & Pipeline State (5 Cols) -->
+    <div class="lg:col-span-5 space-y-6">
+      <!-- Card: Task Ingestion Form -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900 flex items-center">
+            <span class="mr-2">🚀</span> Submit Multi-Agent Workflow
+          </h2>
+          <span class="text-xs text-slate-400 font-mono">&lt;20ms API Response</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wider">Task Prompt</label>
+          <textarea id="promptInput" rows="3" class="w-full text-sm rounded-xl border border-slate-300 p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-inner placeholder-slate-400" placeholder="e.g. Compare LangGraph and CrewAI for technical architects."></textarea>
+        </div>
+
+        <!-- Scenario Quick Selectors -->
+        <div class="space-y-1.5">
+          <p class="text-xs font-semibold text-slate-500">Quick Templates:</p>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="setPrompt('Research the key features of LangGraph and CrewAI. Write a short comparison summary for a technical audience.')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-md transition border border-slate-200">
+              LangGraph vs CrewAI
+            </button>
+            <button onclick="setPrompt('Analyze event-driven multi-agent systems with Redis vs traditional synchronous REST execution.')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-md transition border border-slate-200">
+              Async vs Sync
+            </button>
+            <button onclick="setPrompt('Compare pgvector with specialized vector databases for enterprise LLM memory architectures.')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-md transition border border-slate-200">
+              Vector Storage
+            </button>
+          </div>
+        </div>
+
+        <button id="submitBtn" onclick="submitTask()" class="w-full py-3 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-semibold rounded-xl shadow-md shadow-indigo-200 flex items-center justify-center space-x-2 transition cursor-pointer">
+          <span>Dispatch Collaborative Agents</span>
+          <span id="submitSpinner" class="hidden">⏳</span>
+        </button>
+
+        <div id="activeTaskIdBox" class="hidden text-xs bg-slate-50 p-2.5 rounded-lg border border-slate-200 flex items-center justify-between font-mono">
+          <span class="text-slate-500">Task ID:</span>
+          <span id="activeTaskId" class="text-indigo-600 font-bold truncate max-w-[220px]"></span>
+        </div>
+      </div>
+
+      <!-- Card: Real-Time Visual Agent Pipeline Stepper -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900 flex items-center">
+            <span class="mr-2">⚡</span> Live StateGraph Pipeline
+          </h2>
+          <span id="statusBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+            IDLE
+          </span>
+        </div>
+
+        <div class="space-y-3">
+          <!-- Step 1: Research Agent -->
+          <div id="step-research" class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start space-x-3 transition">
+            <div id="icon-research" class="w-7 h-7 rounded-lg bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">1</div>
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800">ResearchAgent</span>
+                <span id="step-research-status" class="text-[10px] font-mono text-slate-400">Waiting</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5">Simulates web searches, extracts facts, handles @retry logic.</p>
+            </div>
+          </div>
+
+          <!-- Step 2: Redis Ephemeral Workspace -->
+          <div id="step-redis" class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start space-x-3 transition">
+            <div id="icon-redis" class="w-7 h-7 rounded-lg bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">2</div>
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800">Redis Ephemeral Scratchpad</span>
+                <span id="step-redis-status" class="text-[10px] font-mono text-slate-400">Waiting</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5">Persists sub-millisecond findings at <code class="text-indigo-600">task:{id}:workspace</code>.</p>
+            </div>
+          </div>
+
+          <!-- Step 3: Writing Agent (NVIDIA NIM) -->
+          <div id="step-writing" class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start space-x-3 transition">
+            <div id="icon-writing" class="w-7 h-7 rounded-lg bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">3</div>
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800">WritingAgent (NVIDIA Nemotron)</span>
+                <span id="step-writing-status" class="text-[10px] font-mono text-slate-400">Waiting</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5">Invokes live NVIDIA NIM API to draft executive comparison report.</p>
+            </div>
+          </div>
+
+          <!-- Step 4: Human-in-the-Loop Approval Gate -->
+          <div id="step-approval" class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start space-x-3 transition">
+            <div id="icon-approval" class="w-7 h-7 rounded-lg bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">4</div>
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800">Human-in-the-Loop (HITL) Gate</span>
+                <span id="step-approval-status" class="text-[10px] font-mono text-slate-400">Waiting</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5">Pauses StateGraph execution natively via LangGraph checkpointer.</p>
+            </div>
+          </div>
+
+          <!-- Step 5: Finalized State in PostgreSQL -->
+          <div id="step-complete" class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start space-x-3 transition">
+            <div id="icon-complete" class="w-7 h-7 rounded-lg bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">5</div>
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800">Final Stored Result</span>
+                <span id="step-complete-status" class="text-[10px] font-mono text-slate-400">Waiting</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5">Final summary and structured audit trail persisted in PostgreSQL.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card: WebSocket Telemetry Stream -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center">
+            <span class="mr-1.5">📡</span> WebSocket Stream (<code class="lowercase font-mono text-indigo-600">/ws/tasks/{id}</code>)
+          </h2>
+          <span id="wsStateBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-500">
+            OFFLINE
+          </span>
+        </div>
+        <div id="wsConsole" class="bg-slate-900 text-slate-300 font-mono text-[11px] p-3 rounded-xl h-24 overflow-y-auto space-y-1 shadow-inner">
+          <div class="text-slate-500">// WebSocket logs will appear when a task is dispatched...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Interactive Approval & Output (7 Cols) -->
+    <div class="lg:col-span-7 space-y-6">
+      <!-- HITL Interactive Approval Modal / Card -->
+      <div id="hitlCard" class="hidden bg-amber-50 rounded-2xl border-2 border-amber-300 shadow-md p-6 space-y-4 pulse-glow">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-2">
+            <span class="text-xl">🛑</span>
+            <h3 class="text-sm font-bold text-amber-900 uppercase tracking-wider">Human-in-the-Loop Governance Checkpoint</h3>
+          </div>
+          <span class="text-xs font-bold bg-amber-200 text-amber-900 px-2.5 py-1 rounded-full">AWAITING_APPROVAL</span>
+        </div>
+        <p class="text-xs text-amber-800 leading-relaxed">
+          The Writing Agent has finished synthesizing the draft from research findings. Review the drafted content below or in the viewer on the right, provide any operator feedback, and approve to resume final publication.
+        </p>
+
+        <!-- Draft Review Summary Callout -->
+        <div class="bg-white rounded-xl border border-amber-200 p-3 shadow-inner space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-950 flex items-center">
+              <span class="mr-1">📋</span> Review Draft Content (Synthesized by NVIDIA Nemotron):
+            </span>
+            <span class="text-[10px] font-mono bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold">Draft Preview</span>
+          </div>
+          <div id="hitlDraftSnippet" class="text-xs text-slate-700 bg-amber-50/40 p-2.5 rounded-lg border border-amber-200/60 max-h-36 overflow-y-auto font-sans leading-relaxed whitespace-pre-wrap">
+            Loading draft content for your review...
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-amber-900 mb-1">Human Operator Feedback / Notes</label>
+          <input id="approvalFeedbackInput" type="text" value="Technical report approved. Proceed to publication." class="w-full text-xs rounded-xl border border-amber-300 bg-white p-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500 text-slate-800">
+        </div>
+        <div class="flex items-center space-x-3 pt-1">
+          <button onclick="approveCurrentTask(true)" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow transition flex items-center justify-center space-x-1.5 cursor-pointer">
+            <span>✅ Approve & Publish</span>
+          </button>
+          <button onclick="approveCurrentTask(false)" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow transition flex items-center justify-center space-x-1.5 cursor-pointer">
+            <span>❌ Reject Workflow</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Report Output Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4 min-h-[460px] flex flex-col">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h2 id="reportTitle" class="text-base font-bold text-slate-900 flex items-center">
+            <span class="mr-2">📄</span> Synthesized Agent Report
+          </h2>
+          <span id="llmEngineBadge" class="text-xs font-medium px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+            NVIDIA Nemotron 3 Ultra
+          </span>
+        </div>
+
+        <!-- Banner for status (Preliminary Draft vs Final Publication) -->
+        <div id="reportStatusBanner" class="hidden text-xs font-bold px-3 py-2 rounded-xl flex items-center space-x-2"></div>
+
+        <div id="reportPlaceholder" class="flex-1 flex flex-col items-center justify-center text-center p-8 text-slate-400">
+          <div class="text-4xl mb-3">📑</div>
+          <p class="text-sm font-semibold text-slate-600">No active task running</p>
+          <p class="text-xs text-slate-400 max-w-sm mt-1">Submit a prompt on the left to watch Research and Writing agents collaborate in real time.</p>
+        </div>
+
+        <div id="reportContent" class="hidden prose prose-slate max-w-none text-xs leading-relaxed flex-1 overflow-y-auto max-h-[550px] pr-2">
+        </div>
+      </div>
+
+      <!-- Audit Trail Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center">
+            <span class="mr-1.5">📜</span> Chronological Audit Trail (<code class="lowercase font-mono text-indigo-600">agent_logs</code>)
+          </h2>
+          <span id="logCountBadge" class="text-[10px] font-mono text-slate-500">0 events</span>
+        </div>
+        <div id="auditLogList" class="space-y-2 max-h-44 overflow-y-auto pr-1">
+          <p class="text-xs text-slate-400 italic">No agent logs recorded yet.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let currentTaskId = null;
+    let ws = null;
+    let pollInterval = null;
+
+    function setPrompt(text) {
+      document.getElementById('promptInput').value = text;
+    }
+
+    function logToConsole(msg) {
+      const consoleBox = document.getElementById('wsConsole');
+      const row = document.createElement('div');
+      const time = new Date().toLocaleTimeString();
+      row.innerHTML = `<span class="text-slate-500">[${time}]</span> ${msg}`;
+      consoleBox.appendChild(row);
+      consoleBox.scrollTop = consoleBox.scrollHeight;
+    }
+
+    async function submitTask() {
+      const prompt = document.getElementById('promptInput').value.trim();
+      if (!prompt) {
+        alert('Please enter a prompt.');
+        return;
+      }
+
+      resetUI();
+      document.getElementById('submitBtn').disabled = true;
+      document.getElementById('submitSpinner').classList.remove('hidden');
+
+      try {
+        const response = await fetch('/api/v1/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: prompt })
+        });
+
+        if (!response.ok) throw new Error('Task creation failed: ' + response.statusText);
+
+        const data = await response.json();
+        currentTaskId = data.task_id;
+
+        document.getElementById('activeTaskIdBox').classList.remove('hidden');
+        document.getElementById('activeTaskId').innerText = currentTaskId;
+        logToConsole(`Task created: <span class="text-emerald-400 font-bold">${currentTaskId}</span> (status: PENDING)`);
+
+        updateStepper('PENDING');
+        connectWebSocket(currentTaskId);
+        startPolling(currentTaskId);
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        document.getElementById('submitBtn').disabled = false;
+        document.getElementById('submitSpinner').classList.add('hidden');
+      }
+    }
+
+    function connectWebSocket(taskId) {
+      if (ws) {
+        ws.close();
+      }
+
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${window.location.host}/ws/tasks/${taskId}`;
+      logToConsole(`Connecting WebSocket to <span class="text-cyan-400">${wsUrl}</span>...`);
+
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        document.getElementById('wsStateBadge').innerText = 'LIVE STREAMING';
+        document.getElementById('wsStateBadge').className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold';
+        logToConsole(`WebSocket connection established! Subscribed to Redis channel: <span class="text-amber-300">task:${taskId}:status</span>`);
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(event.data);
+          logToConsole(`Frame Received: <span class="text-emerald-300">${JSON.stringify(payload)}</span>`);
+          if (payload.status) {
+            updateStepper(payload.status);
+            fetchTaskDetails(taskId);
+          }
+        } catch (e) {
+          logToConsole(`Raw Frame: ${event.data}`);
+        }
+      };
+
+      ws.onclose = () => {
+        document.getElementById('wsStateBadge').innerText = 'CLOSED';
+        document.getElementById('wsStateBadge').className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-500';
+        logToConsole('WebSocket stream closed.');
+      };
+
+      ws.onerror = (e) => {
+        logToConsole(`<span class="text-rose-400">WebSocket Error</span>`);
+      };
+    }
+
+    function startPolling(taskId) {
+      if (pollInterval) clearInterval(pollInterval);
+      pollInterval = setInterval(() => {
+        fetchTaskDetails(taskId);
+      }, 2000);
+    }
+
+    async function fetchTaskDetails(taskId) {
+      try {
+        const response = await fetch(`/api/v1/tasks/${taskId}`);
+        if (!response.ok) return;
+        const task = await response.json();
+
+        updateStepper(task.status);
+
+        const banner = document.getElementById('reportStatusBanner');
+
+        if (task.status === 'AWAITING_APPROVAL') {
+          document.getElementById('hitlCard').classList.remove('hidden');
+          if (task.result) {
+            document.getElementById('hitlDraftSnippet').innerText = task.result.slice(0, 600) + (task.result.length > 600 ? '...\n\n👉 [Read the complete unabridged draft in the viewer on the right]' : '');
+          }
+          banner.classList.remove('hidden');
+          banner.className = 'text-xs font-bold px-3 py-2 rounded-xl bg-amber-100 text-amber-900 border border-amber-300 flex items-center space-x-1.5 shadow-sm';
+          banner.innerHTML = '<span>⚠️</span> <span>PRELIMINARY DRAFT GENERATED BY NVIDIA NEMOTRON — Awaiting your review & approval below.</span>';
+          document.getElementById('reportTitle').innerHTML = '<span class="mr-2">📝</span> Draft Report Under Review';
+          document.getElementById('llmEngineBadge').innerText = 'Draft Snapshot (Paused)';
+        } else if (task.status === 'COMPLETED') {
+          document.getElementById('hitlCard').classList.add('hidden');
+          banner.classList.remove('hidden');
+          banner.className = 'text-xs font-bold px-3 py-2 rounded-xl bg-emerald-100 text-emerald-900 border border-emerald-300 flex items-center space-x-1.5 shadow-sm';
+          banner.innerHTML = '<span>✅</span> <span>FINAL APPROVED & PUBLISHED REPORT — Stored in PostgreSQL with Human Feedback.</span>';
+          document.getElementById('reportTitle').innerHTML = '<span class="mr-2">📄</span> Final Synthesized Report';
+          document.getElementById('llmEngineBadge').innerText = 'Published in PostgreSQL';
+        } else if (task.status === 'REJECTED') {
+          document.getElementById('hitlCard').classList.add('hidden');
+          banner.classList.remove('hidden');
+          banner.className = 'text-xs font-bold px-3 py-2 rounded-xl bg-rose-100 text-rose-900 border border-rose-300 flex items-center space-x-1.5 shadow-sm';
+          banner.innerHTML = '<span>❌</span> <span>WORKFLOW REJECTED BY HUMAN OPERATOR — Publication aborted and recorded in audit trail.</span>';
+          document.getElementById('reportTitle').innerHTML = '<span class="mr-2">❌</span> Rejected Workflow Report';
+          document.getElementById('llmEngineBadge').innerText = 'Rejected by Human Operator';
+        } else {
+          document.getElementById('hitlCard').classList.add('hidden');
+          banner.classList.add('hidden');
+          document.getElementById('reportTitle').innerHTML = '<span class="mr-2">📄</span> Synthesized Agent Report';
+          document.getElementById('llmEngineBadge').innerText = 'NVIDIA Nemotron 3 Ultra';
+        }
+
+        if (task.result) {
+          document.getElementById('reportPlaceholder').classList.add('hidden');
+          const reportBox = document.getElementById('reportContent');
+          reportBox.classList.remove('hidden');
+          reportBox.innerHTML = marked.parse(task.result);
+        }
+
+        if (task.agent_logs && task.agent_logs.length > 0) {
+          renderLogs(task.agent_logs);
+        }
+
+        if (task.status === 'COMPLETED' || task.status === 'REJECTED' || task.status === 'FAILED') {
+          if (pollInterval) clearInterval(pollInterval);
+        }
+      } catch (e) {
+        console.error('Poll error:', e);
+      }
+    }
+
+    async function approveCurrentTask(decision) {
+      if (!currentTaskId) return;
+
+      let feedback = document.getElementById('approvalFeedbackInput').value.trim();
+      if (!decision) {
+        const reason = prompt("Please enter the reason for rejecting this report:", "Draft does not meet technical criteria.");
+        if (reason === null) return; // User cancelled prompt
+        feedback = reason;
+      }
+
+      logToConsole(`Sending Human Governance decision: <span class="${decision ? 'text-emerald-400' : 'text-rose-400'} font-bold">${decision ? 'APPROVED' : 'REJECTED'}</span> (feedback='${feedback}')`);
+
+      try {
+        const res = await fetch(`/api/v1/tasks/${currentTaskId}/approve`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ approved: decision, feedback: feedback })
+        });
+
+        if (!res.ok) throw new Error('Governance decision request failed');
+        const data = await res.json();
+        logToConsole(`Resumption dispatched: status=${data.status}`);
+        document.getElementById('hitlCard').classList.add('hidden');
+        updateStepper('RESUMED');
+        fetchTaskDetails(currentTaskId);
+      } catch (err) {
+        alert('Governance error: ' + err.message);
+      }
+    }
+
+    function updateStepper(status) {
+      const badge = document.getElementById('statusBadge');
+      badge.innerText = status;
+
+      if (status === 'PENDING') {
+        badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300';
+      } else if (status === 'RUNNING') {
+        badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-300 animate-pulse';
+        setStepActive('step-research', 'icon-research', 'step-research-status', 'Active (Searching)');
+        setStepActive('step-redis', 'icon-redis', 'step-redis-status', 'Active');
+        setStepActive('step-writing', 'icon-writing', 'step-writing-status', 'Active (NVIDIA NIM)');
+      } else if (status === 'AWAITING_APPROVAL') {
+        badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 animate-bounce';
+        setStepDone('step-research', 'icon-research', 'step-research-status');
+        setStepDone('step-redis', 'icon-redis', 'step-redis-status');
+        setStepDone('step-writing', 'icon-writing', 'step-writing-status');
+        setStepActive('step-approval', 'icon-approval', 'step-approval-status', 'Paused: Awaiting Human Decision');
+      } else if (status === 'RESUMED') {
+        badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 border border-purple-300';
+        setStepDone('step-approval', 'icon-approval', 'step-approval-status');
+        setStepActive('step-complete', 'icon-complete', 'step-complete-status', 'Finalizing...');
+      } else if (status === 'COMPLETED') {
+        badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300';
+        setStepDone('step-research', 'icon-research', 'step-research-status');
+        setStepDone('step-redis', 'icon-redis', 'step-redis-status');
+        setStepDone('step-writing', 'icon-writing', 'step-writing-status');
+        setStepDone('step-approval', 'icon-approval', 'step-approval-status');
+        setStepDone('step-complete', 'icon-complete', 'step-complete-status');
+      } else if (status === 'REJECTED') {
+        badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-300';
+        setStepDone('step-research', 'icon-research', 'step-research-status');
+        setStepDone('step-redis', 'icon-redis', 'step-redis-status');
+        setStepDone('step-writing', 'icon-writing', 'step-writing-status');
+        setStepRejected('step-approval', 'icon-approval', 'step-approval-status', 'Rejected');
+        setStepRejected('step-complete', 'icon-complete', 'step-complete-status', 'Aborted');
+      }
+    }
+
+    function setStepRejected(stepId, iconId, statusId, text) {
+      document.getElementById(stepId).className = 'p-3 rounded-xl border border-rose-200 bg-rose-50/40 flex items-start space-x-3 transition';
+      document.getElementById(iconId).className = 'w-7 h-7 rounded-lg bg-rose-600 text-white flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5';
+      document.getElementById(iconId).innerText = '✕';
+      document.getElementById(statusId).innerText = text;
+      document.getElementById(statusId).className = 'text-[10px] font-mono text-rose-600 font-bold';
+    }
+
+    function setStepActive(stepId, iconId, statusId, text) {
+      document.getElementById(stepId).className = 'p-3 rounded-xl border border-indigo-300 bg-indigo-50/50 flex items-start space-x-3 transition';
+      document.getElementById(iconId).className = 'w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5 animate-pulse';
+      document.getElementById(statusId).innerText = text;
+      document.getElementById(statusId).className = 'text-[10px] font-mono text-indigo-600 font-bold';
+    }
+
+    function setStepDone(stepId, iconId, statusId) {
+      document.getElementById(stepId).className = 'p-3 rounded-xl border border-emerald-200 bg-emerald-50/30 flex items-start space-x-3 transition';
+      document.getElementById(iconId).className = 'w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5';
+      document.getElementById(iconId).innerText = '✓';
+      document.getElementById(statusId).innerText = 'Done';
+      document.getElementById(statusId).className = 'text-[10px] font-mono text-emerald-600 font-bold';
+    }
+
+    function renderLogs(logs) {
+      document.getElementById('logCountBadge').innerText = `${logs.length} events`;
+      const container = document.getElementById('auditLogList');
+      container.innerHTML = '';
+      logs.forEach(log => {
+        const item = document.createElement('div');
+        item.className = 'p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-start justify-between text-[11px]';
+        item.innerHTML = `
+          <div>
+            <span class="font-bold text-slate-800">[${log.agent}]</span>
+            <span class="text-slate-600 ml-1">${log.action}</span>
+          </div>
+          <span class="text-[10px] text-slate-400 font-mono flex-shrink-0 ml-2">${log.timestamp ? log.timestamp.split('T')[1].replace('Z','') : ''}</span>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    function resetUI() {
+      ['research', 'redis', 'writing', 'approval', 'complete'].forEach((name, idx) => {
+        document.getElementById(`step-${name}`).className = 'p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start space-x-3 transition';
+        document.getElementById(`icon-${name}`).className = 'w-7 h-7 rounded-lg bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5';
+        document.getElementById(`icon-${name}`).innerText = idx + 1;
+        document.getElementById(`step-${name}-status`).innerText = 'Waiting';
+        document.getElementById(`step-${name}-status`).className = 'text-[10px] font-mono text-slate-400';
+      });
+      document.getElementById('reportPlaceholder').classList.remove('hidden');
+      document.getElementById('reportContent').classList.add('hidden');
+      document.getElementById('reportContent').innerHTML = '';
+      document.getElementById('hitlCard').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>

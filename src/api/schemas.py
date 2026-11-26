@@ -110,3 +110,38 @@ class HTTPError404Detail(BaseModel):
             }
         }
     )
+
+class WebSocketMessageSchema(BaseModel):
+    task_id: str = Field(..., description="Unique UUID identifying the task")
+    status: str = Field(..., description="Current status of the task workflow")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "task_id": "123e4567-e89b-12d3-a456-426614174000",
+                "status": "RUNNING"
+            }
+        }
+    )
+
+class WebSocketInfoResponse(BaseModel):
+    status: str = Field("available", description="Stream connection status")
+    websocket_url: str = Field(..., description="Full WebSocket URL to connect for streaming status updates")
+    channel: str = Field(..., description="Redis Pub/Sub channel subscribed by the WebSocket")
+    protocol: str = Field("ws", description="Protocol identifier")
+    message_format: WebSocketMessageSchema = Field(..., description="Schema and example of real-time streamed messages")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "status": "available",
+                "websocket_url": "ws://localhost:8000/ws/tasks/123e4567-e89b-12d3-a456-426614174000",
+                "channel": "task:123e4567-e89b-12d3-a456-426614174000:status",
+                "protocol": "ws",
+                "message_format": {
+                    "task_id": "123e4567-e89b-12d3-a456-426614174000",
+                    "status": "RUNNING"
+                }
+            }
+        }
+    )
