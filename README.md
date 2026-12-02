@@ -12,6 +12,12 @@ An enterprise-ready, asynchronous multi-agent orchestration backend where specia
 
 ---
 
+## 🎥 Project Demo
+
+[![Watch the Collaborative AI Agent Framework Demo on YouTube](https://img.youtube.com/vi/izWjtYcSCdQ/maxresdefault.jpg)](https://youtu.be/izWjtYcSCdQ)
+
+---
+
 ## 📌 Executive Summary & Purpose
 
 In production systems, multi-step LLM operations cannot run synchronously inside HTTP request cycles due to API timeouts, unpredictable LLM latencies, and the risk of unrecoverable failures.
